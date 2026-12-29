@@ -86,13 +86,25 @@ Click the glasshouse to go in. By the end there are 33 pots and a few visitors.
 You need Anki 23.10 or later on a computer. Tested on macOS, and with automated tests on
 Windows.
 
-1. Download `anki-flower-garden.ankiaddon` from the
-   [latest release](https://github.com/Skyfox-io/anki-flower-garden/releases/latest).
-2. In Anki, choose Tools → Add-ons → Install from file… and pick it.
+1. In Anki, choose Tools → Add-ons → Get Add-ons…
+2. Paste the code `671344573` and press OK. ([See it on AnkiWeb](https://ankiweb.net/shared/info/671344573).)
 3. Restart Anki. The glasshouse is now above your decks.
 
 You'll start with seeds and empty pots. The first sprouts come up within a week and the first
 flowers in about two.
+
+<details>
+<summary>Install from a file instead</summary>
+<br>
+
+Download `anki-flower-garden.ankiaddon` from the
+[latest release](https://github.com/Skyfox-io/anki-flower-garden/releases/latest). In Anki,
+choose Tools → Add-ons → Install from file…, pick the file, then restart Anki.
+
+Only keep one copy. To switch, delete the old one in Tools → Add-ons first. You'll keep your
+garden.
+
+</details>
 
 ## Set your dates
 
