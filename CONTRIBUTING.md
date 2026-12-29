@@ -49,7 +49,7 @@ one does, check whether it also fails on an untouched `main`, and say so in the 
 
 ## Sending a change
 
-- Name the branch `sf/{type}/{slug}`, for example `sf/fix/strip-width`.
+- Name the branch after the change, for example `fix/strip-width`.
 - Keep a pull request to one change, and add a test for a bug you fix.
 - If it changes how something looks, include before and after pictures.
 - Add a line to [CHANGELOG.md](CHANGELOG.md) under "Unreleased" if a user would notice it.
