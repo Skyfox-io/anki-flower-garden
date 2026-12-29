@@ -1,0 +1,167 @@
+<h1 align="center">
+  <img src="docs/media/banner.gif" width="640" alt="Anki Flower Garden. Under the name, a glasshouse goes from empty pots to full bloom">
+</h1>
+
+<p align="center">
+  <strong>A pixel-art glasshouse that grows while you study.</strong><br>
+  A little garden that lives above your decks in Anki.
+</p>
+
+<p align="center">
+  <a href="#install"><strong>Install</strong></a> &nbsp;·&nbsp;
+  <a href="#how-it-works">How it works</a> &nbsp;·&nbsp;
+  <a href="#set-your-dates">Set your dates</a> &nbsp;·&nbsp;
+  <a href="#questions">Questions</a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/sponsors/Skyfox-io"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/sponsor-dark.svg">
+    <img src="docs/media/sponsor-light.svg" height="32" alt="Sponsor Skyfox-io on GitHub">
+  </picture></a>&nbsp;
+  <a href="https://ko-fi.com/skyfoxio"><picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/kofi-dark.svg">
+    <img src="docs/media/kofi-light.svg" height="32" alt="Leave a tip on Ko-fi">
+  </picture></a>
+</p>
+
+I wanted something pretty to look at in Anki that also showed me how far I'd come. So I made a
+garden.
+
+## How it works
+
+Your garden grows in step with whatever you're working toward: a semester, an exam, a trip, or
+any stretch from two weeks to a year. On day one it's seeds and empty pots. It fills in as the
+weeks go by, and it's in full bloom when you reach your date.
+
+You look after it by studying. Your reviews water the plants, and when you finish for the day,
+the whole glasshouse turns gold. If you miss a few days, nothing dies. Come back, do some
+reviews, and carry on.
+
+<table>
+  <tr>
+    <td colspan="3" align="center">
+      <img src="docs/media/dawn.gif" width="480" alt="Anki's home screen at dawn. Above the decks stands a glasshouse in full bloom, with pink light in its windows">
+      <br><strong>Your garden grows over time</strong><br>
+      Here it is in full bloom, early in the morning.
+    </td>
+  </tr>
+  <tr>
+    <td width="33%" valign="top">
+      <img src="docs/media/watering.gif" alt="A watering can waters the last pots, and the glasshouse turns gold">
+      <br><strong>Your reviews water the garden</strong><br>
+      Halfway through today's cards, half the garden is watered. Finish and it all turns gold.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/media/light.gif" alt="The glasshouse from early morning to night, with a marker moving along a coloured bar of the day">
+      <br><strong>The light follows your clock</strong><br>
+      It's morning in the garden when it's morning for you. At night the lantern is on.
+    </td>
+    <td width="33%" valign="top">
+      <img src="docs/media/weather.gif" alt="Rain falls on the glasshouse under a grey sky">
+      <br><strong>Your consistency affects the weather</strong><br>
+      Skip a day and it goes grey. Fall well behind and it rains. Study and it clears up.
+    </td>
+  </tr>
+</table>
+
+## Step inside and look closely
+
+Click the glasshouse to go in. By the end there are 33 pots and a few visitors.
+
+<table>
+  <tr>
+    <td colspan="4" align="center"><img src="docs/media/semester.gif" width="500" alt="Inside the glasshouse over sixteen weeks: empty pots and seed packets, then seedlings, then benches, shelves and hanging baskets in full flower"></td>
+  </tr>
+  <tr>
+    <td width="25%" align="center" valign="top"><img src="docs/media/bee.gif" width="140" alt="A bumblebee flies down to a daisy and settles on it"><br>A bee on the daisies</td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/water.gif" width="140" alt="The watering can waters a drooping peony, and it stands up again"><br>A drink for a thirsty peony</td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/butterfly.gif" width="140" alt="An orange butterfly flies to the hanging fuchsia and rests on it, opening and closing its wings"><br>A butterfly stopping by</td>
+    <td width="25%" align="center" valign="top"><img src="docs/media/lantern.gif" width="140" alt="The lantern on the wall, unlit in the afternoon, then lit in the evening and at night"><br>The lantern at dusk</td>
+  </tr>
+</table>
+
+## Install
+
+You need Anki 23.10 or later on a computer. Tested on macOS, and with automated tests on
+Windows.
+
+1. Download `anki-flower-garden.ankiaddon` from the
+   [latest release](https://github.com/Skyfox-io/anki-flower-garden/releases/latest).
+2. In Anki, choose Tools → Add-ons → Install from file… and pick it.
+3. Restart Anki. The glasshouse is now above your decks.
+
+You'll start with seeds and empty pots. The first sprouts come up within a week and the first
+flowers in about two.
+
+## Set your dates
+
+A new garden takes sixteen weeks. Working toward an exam or a trip? Give it your own dates:
+
+1. In Anki, choose Tools → Garden settings…
+2. Pick 16 weeks, 6 months or 1 year, or set your own start and end dates.
+3. Press OK. The garden will be in full bloom on your end date.
+
+<p align="center">
+  <img src="docs/media/settings.png" width="400" alt="The Garden settings window: buttons for 16 weeks, 6 months and 1 year, a start and an end date, and switches for the animation, the glasshouse above the deck list and the light">
+</p>
+
+"Reset progress…" starts a fresh garden today and archives the old one.
+
+## Questions
+
+**Does it change my cards?**
+No. It only reads your review history and how many cards are due. It never goes online, and
+there's no account or tracking.
+
+**Does it work on my phone?**
+Anki's phone apps can't run add-ons. Reviews you do there still water the garden once they sync.
+
+**Can I turn the animation off?**
+Yes, in Garden settings. It also stays still if your computer is set to reduce motion, and it
+stops when you switch to another app.
+
+**How do I remove it?**
+Delete it in Tools → Add-ons. Your garden stays in the `garden` folder of your Anki profile, in
+case you come back. Delete that too if you want it gone.
+
+**Something looks wrong.**
+Please [open an issue](https://github.com/Skyfox-io/anki-flower-garden/issues/new/choose)
+with your Anki version, your operating system and a screenshot.
+
+## Develop
+
+Standard-library Python and plain JavaScript, with no dependencies and no build step for
+the page. You need [uv](https://docs.astral.sh/uv/) and [bun](https://bun.sh/).
+
+```bash
+uv run --python 3.12 --with pytest --with anki pytest   # engine, service, shell
+bun install && bun run test:web                         # page and art, in headless Chrome
+uv run --python 3.12 python tools/build_addon.py        # dist/anki-flower-garden.ankiaddon
+```
+
+To see the art without Anki, open `design/mockups/glasshouse/index.html` in a browser. On a
+Mac with Anki installed, you can also try a garden that is already nine weeks along, on a
+throwaway profile that never touches your own (quit your Anki first):
+
+```bash
+tools/anki_run/run.sh play              # about week 9, nothing studied yet today
+tools/anki_run/run.sh play --hour 23    # the same at night
+tools/anki_run/run.sh play --day-one    # a fresh install
+tools/anki_run/run.sh all               # every scenario in a real Anki
+```
+
+[CONTRIBUTING.md](CONTRIBUTING.md) has the ground rules, and these explain how it works:
+
+- [docs/brief.md](docs/brief.md): the idea in one page
+- [docs/overview.md](docs/overview.md): engine, light, surfaces, contracts
+- [docs/design-guide.md](docs/design-guide.md): pixel art rules, light, motion, copy
+- [docs/feature-map.md](docs/feature-map.md): file map, roadmap, decisions
+
+Changes are listed in [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+Copyright (C) 2026 Skyfox-io. Anki Flower Garden is free software, code and art alike: you
+can redistribute it and change it under the terms of the GNU Affero General Public License,
+[version 3](LICENSE) or, at your option, any later version. It comes with no warranty.

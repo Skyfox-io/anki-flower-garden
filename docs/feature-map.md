@@ -1,0 +1,107 @@
+# Anki Flower Garden — Feature Map
+
+Where everything is, what still needs checking, and why things are the way they are. Companions: [overview.md](overview.md)
+(engine spec, contracts) and [design-guide.md](design-guide.md) (art, light, motion);
+concept in [brief.md](brief.md).
+
+**Status:** 1.0.0 is the first release.
+
+**Run things** (from the repo root):
+
+```
+uv run --python 3.12 --with pytest --with anki pytest     # engine, service, shell
+bun run test:web                                          # runtime and art, headless Chrome
+uv run --python 3.12 python tools/build_addon.py          # dist/anki-flower-garden.ankiaddon
+tools/anki_run/run.sh all                                 # 32 scenarios in a real Anki, throwaway profile
+tools/anki_run/run.sh play                                # a week-9 garden to try by hand, throwaway profile
+```
+
+## File map
+
+```
+anki-flower-garden/
+├── docs/                         # brief, overview (spec), design-guide, this file
+├── src/anki_garden/              # the add-on (this folder is what ships)
+│   ├── __init__.py               # entry point: guarded aqt import, hands off to ui
+│   ├── term.py                   # pure dates: start and end, the garden week
+│   ├── state.py                  # pure engine: care, growth, overcast and rain
+│   ├── collect.py                # reads a live Anki collection into a Snapshot
+│   ├── store.py                  # profile-folder garden file and journal
+│   ├── service.py                # GardenService: cached state, refresh, memory (no aqt)
+│   ├── ui.py                     # Anki hooks: strip, garden window, bridge, menu, config
+│   ├── settings.py               # the settings dialog, widgets only
+│   ├── widgets.py                # its hand-drawn parts and colours: switch, season bar, hour slider
+│   ├── shell.py                  # the parts of the shell that need no Anki (page HTML,
+│   │                             #   message parsing, settings and dates form, refresh queue, log)
+│   ├── config.json / config.md   # add-on settings
+│   ├── manifest.json
+│   └── web/
+│       ├── px.js                 # pixel surface
+│       ├── gh-art.js             # palette, plants, containers, interior, lights
+│       ├── gh-life.js            # creatures and small events
+│       ├── gh-strip.js           # the glasshouse from outside (deck-screen strip)
+│       └── garden.js             # page runtime: mount, loop, state, clock
+├── tools/
+│   ├── simulate.py               # persona scripts → synthetic semester (fixture + tuner)
+│   ├── build_addon.py            # builds dist/anki-flower-garden.ankiaddon
+│   ├── anki_run/                 # runs the add-on in real Anki on a throwaway profile
+│   └── clips/                    # films the README pictures and clips from the add-on's own art
+├── tests/                        # pytest (engine, collect, store, service, ui, package)
+│   └── web/                      # bun tests for the renderer and runtime
+└── design/mockups/glasshouse/    # the art, live in a browser (loads src/anki_garden/web)
+```
+
+## Still to check by hand
+
+The scenarios in `tools/anki_run` cover a lot, but they force focus and set fields from code.
+Reports on any of these are welcome:
+
+- Windows 10 or 11 on an ordinary computer: how smooth it is, a second screen with another
+  scale, a screen reader. The scenarios ran on Windows Server 2025 without a graphics card.
+- Linux on an ordinary desktop
+- how much of a processor core the rain takes on a visible screen. If it is a lot, redraw it as
+  slow drips
+- a real AnkiWeb sync, and sleep and wake across the day change
+- other add-ons that change the deck screen, and themes that change its margins
+- the settings used by keyboard alone: the calendars, typing a date, the tab order
+
+Known gaps:
+
+- Settings belong to Anki and not to a profile, so two profiles share the same dates.
+- The picture's label for screen readers says nothing about an overcast sky.
+- `design-guide.md` §5 still describes an older menu and says "no numbers on any surface". The
+  settings have a line with numbers.
+
+**Parked** (overview §5): weeds and weed pull · milestone plaques · species portrait · habit
+fauna · calendar seasons · sound · day-one script · congratulations screen · diary scrubber.
+
+## Decisions log
+
+| When | Decision |
+|---|---|
+| Jul 2026 | Placement: strip on the deck screen + garden window; desktop only |
+| Jul 2026 | Day-one epoch: install day starts the journey; no history replay |
+| Jul 2026 | Care: continuous daily accrual, capped at 1.0 a day |
+| Jul 2026 | Neglect never kills; recovery outpaces decay |
+| Dec 2026 | **Direction: Glasshouse pixel art** (chosen from three pixel directions) |
+| Dec 2026 | One semester: 16 garden weeks, five full days of care per week |
+| Dec 2026 | Strip is a glasshouse seen from outside; the garden window is its inside |
+| Dec 2026 | **Light follows the local clock; caught up is gold at any hour** |
+| Dec 2026 | Rain is the only weather: a big backlog or three idle days in a row, and not yet half watered |
+| Dec 2026 | **Gold means finished**: everything Anki asks for (daily limits respected); only a day that opens a usual day or more behind is full at a day and a half of usual work |
+| Dec 2026 | The add-on never writes to the collection; supported from Anki 23.10 |
+| Dec 2026 | Every planted pot waits for water; the garden waters right to left from the can |
+| Dec 2026 | Gold holds for the rest of the day once the work is done |
+| Dec 2026 | The garden moves only while Anki is the app in front (each picture makes Qt recomposite the page) |
+| Dec 2026 | The add-on sets SIGPIPE to ignored when Anki left it at the system default (a cancelled page load could otherwise end Anki 26.08.1 on the Mac) |
+| Dec 2026 | Return beat plays only when at least one more pot gets watered |
+| Dec 2026 | Own "animate the garden" setting, on by default; Anki's reduce-motion flag ignored, the OS setting obeyed |
+| 2026-12-27 | **The calendar sets the garden week; study sets the condition**. The week runs from 0 to 16 between a start and an end date, chosen in the settings or taken from the built-in terms, and missed days never slow it. Replaces "five full days of care per week"; `G` is only a record now |
+| 2026-12-27 | Changing a date moves the week of the garden there is: no archive, no question. Care still counts from install day |
+| 2026-12-27 | **Overcast**: the morning after a day less than half done is grey until today is half done. The sky is clear, overcast or rain |
+| 2026-12-27 | The settings have their own dialog in place of Anki's JSON editor, which stays as the fallback |
+| 2026-12-28 | The settings dialog looks like the garden: a full early-morning glasshouse on top, the season as sixteen beds, the hour on a band in the colours of its lights. Its own colours, day and night, in place of the system's controls |
+| 2026-12-28 | **Rain by day is a step darker than overcast**, with cloud and longer streaks: white rain on the overcast glass could not be told from overcast in a still frame |
+| 2026-12-28 | **The public name is Anki Flower Garden.** AnkiWeb already lists an Anki Garden and an AnkiGarden. The package `anki_garden`, the `garden/` folder in the profile and the settings keep their names, so installed copies update in place |
+| 2026-12-28 | **No built-in term dates.** They fitted one calendar and surprised everybody else. A garden starts the day it is made and is full after sixteen weeks, unless the student chooses dates. "Start a new garden" became **Reset progress**, in the settings next to the dates and in the Tools menu |
+| 2026-12-28 | **A season can be up to a year, still in sixteen steps**, with 16 weeks, 6 months and 1 year at one click. The settings say "step", because a step is a week only in the default |

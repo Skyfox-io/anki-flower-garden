@@ -1,0 +1,30 @@
+# Anki Flower Garden
+
+These settings have a window of their own: Tools > Garden settings, or Config in the list of
+add-ons. If you see this text there instead, you have probably just updated the add-on: restart
+Anki and the window is back. Changes take effect as soon as you press OK.
+
+- **animate**: `true` lets the garden move. `false` shows a still picture instead. If your
+  computer is set to reduce motion, the garden is still either way.
+- **show_strip**: `true` shows the glasshouse above your deck list. `false` hides it, and
+  Tools > Garden still opens the garden.
+- **hour**: `null` lets the light follow your computer's clock. A number from 0 to 24 holds
+  the garden at that hour, for example `20` for evening. This is mostly for screenshots.
+- **start**: the day your garden begins, written like `"2027-01-04"`, or `null` to let the
+  garden choose. It can be in the past, and then your garden has already grown since, or in
+  the future.
+- **end**: the day your glasshouse is full, at least 14 days after the start, or `null` to
+  let the garden choose. The settings window offers up to a year.
+
+The garden fills up in sixteen even steps between those two dates, however much you study: a
+step is a week in a season of sixteen weeks, and about 23 days in one of a year. Your
+reviews decide how it is doing: watered, golden, or in the rain.
+
+When the garden chooses, it starts on the day you install it and is full after sixteen weeks.
+Once your garden has its dates, `null` keeps them. To start again from today, use **Reset
+progress** in the settings window or the Tools menu. The garden you had is archived, not
+deleted.
+
+Your garden is kept in the `garden` folder of your Anki profile, not here. Updating or
+reinstalling the add-on does not touch it. These settings are the same for all your Anki
+profiles, so dates you choose here are the dates of the garden in each of them.

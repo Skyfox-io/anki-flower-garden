@@ -1,0 +1,384 @@
+"""Anki Flower Garden: the settings dialog.
+
+Widgets only. What the dates mean is ``shell.TermForm``; what OK does is up to
+``ui.py``, which gets this dialog from ``saved``. The parts that are drawn by
+hand are in ``widgets.py``.
+
+At the top is the glasshouse at its best, a full one in the early morning, drawn
+by the same scripts as on the deck screen. It is a picture, not this garden: only
+the motion switch and the hour's slider change it. What it says goes nowhere, and
+without it the dialog still works.
+"""
+
+from __future__ import annotations
+
+from datetime import date as _date, datetime
+from typing import Any, Callable, Tuple
+
+from aqt import gui_hooks
+from aqt.qt import (
+    QColor,
+    QDate,
+    QDialog,
+    QDialogButtonBox,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLocale,
+    QPushButton,
+    Qt,
+    QTime,
+    QVBoxLayout,
+    qconnect,
+)
+from aqt.theme import theme_manager
+from aqt.utils import disable_help_button
+from aqt.webview import AnkiWebView
+
+from . import shell
+from .shell import Settings, TermForm
+from .term import Term
+from .widgets import DAY, NIGHT, DateField, HourSlider, SeasonBar, Switch, sheet, smaller
+
+# The garden file knows the years 2000 to 2199, and an end comes after its start.
+FIRST, LAST = _date(2000, 1, 1), _date(2198, 12, 31)
+MARGIN = 20
+# With less of the screen than this, the picture would push OK off it.
+ROOM_FOR_PICTURE = 760
+
+
+def _to_qt(day: _date) -> QDate:
+    return QDate(day.year, day.month, day.day)
+
+
+def _now() -> float:
+    now = datetime.now()
+    return now.hour + now.minute / 60
+
+
+def _from_qt(day: QDate) -> _date:
+    return _date(day.year(), day.month(), day.day())
+
+
+class SettingsDialog(QDialog):
+    """``dates``: asks for the garden's dates as they are now. ``saved``: called
+    with this dialog when OK is pressed; it closes the dialog if all went well.
+    ``new_garden``: called with this dialog by the button "Reset progress".
+    ``log``: is told what went wrong with the picture."""
+
+    def __init__(
+        self,
+        parent: Any,
+        settings: Settings,
+        dates: Callable[[], Tuple[Term, _date]],
+        saved: Callable[["SettingsDialog"], None],
+        new_garden: Callable[["SettingsDialog"], None],
+        package: str,
+        log: Callable[[str, BaseException], None],
+    ) -> None:
+        super().__init__(parent)
+        self._before = settings
+        self._dates, self._log = dates, log
+        self._try_hour = False  # the slider was moved: the picture shows that hour
+        self._showing = False  # the fields are being set, not edited
+        self.web: Any = None
+        disable_help_button(self)
+        self.setWindowTitle("Garden settings")
+        self.setWindowModality(Qt.WindowModality.WindowModal)
+
+        look = self._look()
+        self.start, self.end = DateField(look), DateField(look)
+        self.season, self.status = SeasonBar(look), QLabel()
+        self.spans = {name: QPushButton(name) for name, _end in shell.SPANS}
+        for name, button in self.spans.items():
+            button.setObjectName("span")
+            button.setCheckable(True)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.setAutoDefault(False)  # Enter is OK
+            button.setToolTip(f"{name} from the start date")
+            button.setAccessibleName(f"{name} from the start date")
+        self.animate = Switch(
+            "Animate the garden", "Bees, a breeze and falling water. Off shows a still picture.", look
+        )
+        self.show_strip = Switch(
+            "Show the glasshouse above the deck list", "Off leaves it in Tools > Garden.", look
+        )
+        self.hold = Switch(
+            "Hold the light at one hour", "Off lets it follow your clock through the day.", look
+        )
+        self.hour, self.light = HourSlider(look), QLabel()
+        self._drawn = (self.start, self.end, self.season, self.animate, self.show_strip,
+                       self.hold, self.hour)
+        reset = QPushButton("Reset progress\u2026")
+        reset.setObjectName("link")
+        reset.setCursor(Qt.CursorShape.PointingHandCursor)
+        reset.setAutoDefault(False)  # Enter is OK
+        reset.setToolTip("Start again from today. The garden you have now is archived.")
+        self.buttons = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        for button in self.buttons.buttons():
+            button.setIcon(type(button.icon())())  # some systems put one on each
+            button.setAutoDefault(False)
+        ok = self.buttons.button(QDialogButtonBox.StandardButton.Ok)
+        ok.setObjectName("ok")
+        ok.setDefault(True)
+
+        self.animate.setChecked(settings.animate)
+        self.show_strip.setChecked(settings.show_strip)
+        self.hold.setChecked(settings.hour is not None)
+        self.hour.setValue(round((_now() if settings.hour is None else settings.hour) * 2))
+        self._hour_shown = self.hour.value()
+
+        self._lay_out(reset)
+        ok.setFocus()  # not a date, which a stray key would change
+        self.setStyleSheet(sheet(look))
+
+        self.start.setDateRange(_to_qt(FIRST), _to_qt(LAST))
+        self.load_dates(settings)
+        self._add_picture(package)
+
+        qconnect(self.start.dateChanged, self._start_changed)
+        qconnect(self.end.dateChanged, self._end_changed)
+        for name, button in self.spans.items():
+            qconnect(button.clicked, lambda *_, name=name: self._span_picked(name))
+        qconnect(self.animate.toggled, lambda *_: self._draw())
+        qconnect(self.hold.toggled, lambda *_: self._hold_changed())
+        qconnect(self.hour.valueChanged, lambda *_: self._hour_picked())
+        qconnect(self.hour.sliderMoved, lambda *_: self._hour_picked())
+        qconnect(reset.clicked, lambda *_: new_garden(self))
+        qconnect(self.buttons.accepted, lambda: self._ok(saved))
+        qconnect(self.buttons.rejected, self.reject)
+        gui_hooks.theme_did_change.append(self._theme_changed)
+
+    # -- how it looks -------------------------------------------------------
+
+    @staticmethod
+    def _look() -> Any:
+        return NIGHT if theme_manager.night_mode else DAY
+
+    def _lay_out(self, reset: QPushButton) -> None:
+        self.layout_ = page = QVBoxLayout(self)
+        page.setContentsMargins(MARGIN, MARGIN, MARGIN, 16)
+        page.setSpacing(12)
+
+        lengths = QHBoxLayout()
+        lengths.setSpacing(6)
+        for button in self.spans.values():
+            button.setFont(smaller(self.font()))
+            lengths.addWidget(button)
+        season = self._card(page, "Your season", lengths)
+        dates = QHBoxLayout()
+        dates.setSpacing(16)
+        for name, field in (("Start date", self.start), ("End date", self.end)):
+            column = QVBoxLayout()
+            column.setSpacing(4)
+            label = self._muted(QLabel(name))
+            label.setBuddy(field)
+            field.setAccessibleName(name)
+            column.addWidget(label)
+            column.addWidget(field)
+            dates.addLayout(column, 1)
+        season.addLayout(dates)
+        season.addSpacing(4)
+        season.addWidget(self.season)
+        under = QHBoxLayout()
+        under.addWidget(self._muted(self.status))
+        under.addStretch()
+        under.addWidget(reset)
+        season.addLayout(under)
+
+        view = self._card(page, "The view")
+        view.addWidget(self.animate)
+        view.addWidget(self._rule())
+        view.addWidget(self.show_strip)
+        view.addWidget(self._rule())
+        view.addWidget(self.hold)
+        view.addWidget(self.hour)
+        view.addWidget(self._muted(self.light))
+
+        foot = QHBoxLayout()
+        foot.addStretch()
+        foot.addWidget(self.buttons)
+        page.addLayout(foot)
+        page.setSizeConstraint(QVBoxLayout.SizeConstraint.SetFixedSize)
+        for field in (self.start, self.end):
+            field.setMinimumWidth(shell.STRIP_W - 30)
+
+    def _card(self, page: QVBoxLayout, name: str, beside: Any = None) -> QVBoxLayout:
+        card, title = QFrame(), QLabel(name)
+        card.setObjectName("card")
+        title.setObjectName("title")
+        inside = QVBoxLayout(card)
+        inside.setContentsMargins(16, 12, 16, 12)
+        inside.setSpacing(8)
+        top = QHBoxLayout()
+        top.addWidget(title)
+        top.addStretch()
+        if beside is not None:
+            top.addLayout(beside)
+        inside.addLayout(top)
+        page.addWidget(card)
+        return inside
+
+    def _muted(self, label: QLabel) -> QLabel:
+        label.setObjectName("muted")
+        label.setFont(smaller(self.font()))
+        return label
+
+    @staticmethod
+    def _rule() -> QFrame:
+        rule = QFrame()
+        rule.setObjectName("rule")
+        rule.setFixedHeight(1)
+        return rule
+
+    def _theme_changed(self) -> None:
+        look = self._look()
+        for widget in self._drawn:
+            widget.wear(look)
+        self.setStyleSheet(sheet(look))
+        if self.web is not None:
+            self.web.page().setBackgroundColor(QColor(look.back))
+
+    # -- the picture --------------------------------------------------------
+
+    def _add_picture(self, package: str) -> None:
+        screen = self.screen()
+        if screen is not None and screen.availableGeometry().height() < ROOM_FOR_PICTURE:
+            return
+        web = None
+        try:
+            web = AnkiWebView(self)
+            web.setFixedSize(shell.STRIP_W * 2, shell.STRIP_H * 2)
+            web.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+            web.disable_zoom()
+            web.set_bridge_command(lambda _message: None, self)
+            web.page().setBackgroundColor(QColor(self._look().back))
+            web.stdHtml(
+                shell.preview_html(package), js=[],
+                head=shell.preview_head(self._picture(), DAY.back, NIGHT.back), context=self,
+            )
+            self.layout_.insertWidget(0, web, 0, Qt.AlignmentFlag.AlignHCenter)
+            self.web = web
+        except Exception as exc:
+            self._log("drawing the picture in the settings", exc)
+            if web is not None:
+                web.cleanup()
+                web.hide()
+                web.deleteLater()
+
+    def _picture(self) -> dict:
+        hour = self.hour.value() / 2 if self._try_hour else None
+        return shell.preview_state(self.animate.isChecked(), hour)
+
+    def _draw(self) -> None:
+        if self.web is None:
+            return
+        try:
+            self.web.eval(shell.push_js(self._picture()))
+        except Exception as exc:
+            self._log("drawing the picture in the settings", exc)
+
+    # -- the dates ----------------------------------------------------------
+
+    def load_dates(self, settings: Settings) -> None:
+        """Show the garden's dates, as at the start and after a reset."""
+        self.form = TermForm(*self._dates(), settings.start, settings.end)
+        self._show()
+
+    def _show(self) -> None:
+        form, self._showing = self.form, True
+        try:
+            self.start.setDate(_to_qt(form.start))
+            self.end.setDateRange(_to_qt(form.earliest_end), _to_qt(form.latest_end))
+            self.end.setDate(_to_qt(form.end))
+            self.status.setText(form.status())
+            self.season.show_week(form.term.week(form.today))
+            self.season.setToolTip(form.pace())
+            for name, button in self.spans.items():
+                button.setChecked(name == form.span)
+        finally:
+            self._showing = False
+        self._show_light()
+
+    def _start_changed(self, day: QDate) -> None:
+        if not self._showing:
+            self.form.pick_start(_from_qt(day))
+            self._show()
+
+    def _end_changed(self, day: QDate) -> None:
+        if not self._showing:
+            self.form.pick_end(_from_qt(day))
+            self._show()
+
+    def _span_picked(self, name: str) -> None:
+        self.form.pick_span(name)
+        self._show()
+
+    # -- the light ----------------------------------------------------------
+
+    def _hour_picked(self) -> None:
+        """Moving the slider is asking for that hour."""
+        if self._showing:
+            return
+        self._try_hour = True
+        if not self.hold.isChecked():
+            self.hold.setChecked(True)  # which comes to _hold_changed
+        else:
+            self._hold_changed()
+
+    def _hold_changed(self) -> None:
+        if not self.hold.isChecked():  # the knob goes back to the time it is
+            self._try_hour = False
+            self._showing = True
+            self.hour.setValue(round(_now() * 2))
+            self._showing = False
+        self._show_light()
+        self._draw()
+
+    def _show_light(self) -> None:
+        held, half = self.hold.isChecked(), self.hour.value()
+        time = QTime(half // 2 % 24, half % 2 * 30)
+        clock = QLocale().toString(time, QLocale.FormatType.ShortFormat)
+        light = shell.light_name(half / 2)
+        self.light.setText(
+            f"Held at {clock}, {light}" if held else f"Following your clock, now {light}"
+        )
+        self.hour.steady = held
+        self.hour.update()
+
+    # -- the end ------------------------------------------------------------
+
+    def _ok(self, saved: Callable[["SettingsDialog"], None]) -> None:
+        # On a Mac a click on a button does not take the focus, so a date that
+        # was just typed may not have been read yet.
+        for field in (self.start, self.end):
+            field.interpretText()
+        saved(self)
+
+    def done(self, result: int) -> None:
+        """Every way of closing ends here."""
+        gui_hooks.theme_did_change.remove(self._theme_changed)
+        web, self.web = self.web, None
+        if web is not None:
+            try:
+                web.cleanup()
+            except Exception as exc:
+                self._log("closing the settings", exc)
+        super().done(result)
+
+    def settings(self) -> Settings:
+        """What the fields say."""
+        hour = None
+        if self.hold.isChecked():
+            hour = self.hour.value() / 2
+            if self.hour.value() == self._hour_shown and self._before.hour is not None:
+                hour = self._before.hour  # it may lie between two half hours
+        return Settings(
+            animate=self.animate.isChecked(),
+            show_strip=self.show_strip.isChecked(),
+            hour=hour,
+            start=self.form.chosen_start,
+            end=self.form.chosen_end,
+        )
